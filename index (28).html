@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CraftersMC Explorers</title>
+<meta name="description" content="CraftersGPT, Leaderboard, Craftable and Notifier for CraftersMC players.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1c1c1c;--panel:#252628;--ink:#f2f2f2;--soft:#aeb4ba;--line:#38424a;--slot:#303336;--blue:#4cc2ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:1rem/1.6 "Atkinson Hyperlegible",system-ui,sans-serif}
+.wrap{max-width:64rem;margin:auto;padding:0 1.25rem}
+h2{color:var(--blue)}
+.brand{color:#fff;display:flex;align-items:center;gap:.6rem}
+h1,h2,h3,.brand{font-family:"Pixelify Sans",monospace;font-weight:600;line-height:1.15}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+header{border-bottom:1px solid var(--line)}
+nav{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;justify-content:space-between;align-items:center;padding-block:1rem}
+.brand{font-size:1.25rem;text-decoration:none}
+nav a:not(.brand){color:var(--soft);text-underline-offset:4px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:3rem;align-items:center;padding-block:4rem}
+h1{font-size:clamp(2.25rem,6vw,3.75rem)}
+.hero p{color:var(--soft);font-size:1.125rem;max-width:30rem;margin:1.25rem 0 2rem}
+.btn{display:inline-block;background:var(--blue);color:#1c1c1c;padding:.65rem 1.1rem;border-radius:3px;text-decoration:none;font-weight:700}
+.btn:hover{opacity:.85}
+.table{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;background:var(--panel);border:1px solid var(--line);padding:.75rem;width:100%;max-width:20rem;justify-self:end}
+.slot{aspect-ratio:1;background:var(--slot);display:grid;place-items:center;box-shadow:inset 3px 3px 0 rgba(0,0,0,.14),inset -3px -3px 0 rgba(255,255,255,.12)}
+a.slot{background:var(--c);color:#fff}
+a.slot:hover{filter:brightness(1.12)}
+.slot svg{width:56%;height:56%}
+h2{font-size:1.75rem;margin-bottom:1.5rem}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;padding-bottom:4rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:1rem}
+.thumb{aspect-ratio:16/8;background-color:var(--c);background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:24px 24px;display:grid;place-items:center;color:#fff}
+.thumb svg{width:5rem;height:5rem}
+.body{padding:1.25rem;display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;flex:1}
+.body p{color:var(--soft);flex:1}
+footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--soft);font-size:.9rem}
+@media (max-width:44rem){.hero,.cards{grid-template-columns:1fr}.hero{padding-block:2.5rem;gap:2rem}.table{justify-self:center}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#rays,#figure{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#rays{z-index:0}#figure{z-index:1}
+header,main,footer{position:relative;z-index:2}
+.cards{grid-template-columns:1fr;gap:10rem;padding-top:8rem;padding-bottom:6rem}
+.cards .card{width:min(100%,30rem)}
+.cards .card:nth-child(even){justify-self:end}
+#roll{min-height:80vh;display:flex;flex-direction:column;justify-content:flex-start;text-align:center;padding-top:3rem}
+.block{padding-bottom:5rem}
+.block>p{margin-bottom:1rem;color:var(--soft)}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+.facts li{padding:1.25rem}
+details{background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem;margin-bottom:.5rem}
+summary{cursor:pointer;font-weight:700}
+#sound{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:3;border:0;cursor:pointer;font:inherit}
+#mine{height:90vh}
+.stage{width:100%;max-width:14rem;justify-self:end;perspective:900px;margin:2.5rem;touch-action:pan-y;cursor:grab;user-select:none}
+.cube{position:relative;aspect-ratio:1;transform-style:preserve-3d}
+.cube .table{position:absolute;inset:0;max-width:none;backface-visibility:hidden}
+@media (max-width:44rem){.stage{justify-self:center}}
+footer h2{font-size:1.1rem;margin:0 0 .4rem}
+footer p{margin:0 0 1.2rem;max-width:40rem}
+#about-page{display:none}
+body.about main>:not(#about-page){display:none}
+body.about #about-page{display:block;text-align:center}
+#about-stage{height:18rem}
+</style>
+</head>
+<body>
+<canvas id="rays" aria-hidden="true"></canvas>
+<canvas id="figure" aria-hidden="true"></canvas>
+<button id="sound" class="btn" type="button" aria-pressed="false">Sound off</button>
+<header><nav class="wrap"><a class="brand" href="#"><img src="logo.png" alt="" width="36" height="36">CraftersMC Explorers</a></nav></header>
+<main class="wrap">
+<section class="hero">
+<div><h1>Tools for your CraftersMC adventure</h1><p>Look up answers, check rankings and catch good deals with projects made for CraftersMC players.</p><a class="btn" href="#projects">Browse projects</a></div>
+<div class="table"><span class="slot" aria-hidden="true"></span><a class="slot" style="--c:#1e95e0" href="#craftersgpt" aria-label="CraftersGPT"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20 2H2v20h2V4h16v12H6v2H4v2h2v-2h16V2h-2zM6 7h12v2H6V7zm8 4H6v2h8v-2z" fill="currentColor"/>
+</svg></a><span class="slot" aria-hidden="true"></span><a class="slot" style="--c:#1679bd" href="#notifier" aria-label="CraftersMC Notifier"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M14 4V2h-4v2H5v2h14V4h-5zm5 12H5v-4H3v6h5v4h2v-4h4v2h-4v2h6v-4h5v-6h-2V6h-2v8h2v2zM5 6v8h2V6H5z" fill="currentColor"/>
+</svg></a><span class="slot" aria-hidden="true"></span><a class="slot" style="--c:#34a9ec" href="#leaderboard" aria-label="CraftersMC Leaderboard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16 3H6v2H2v10h6V5h8v10h6V5h-4V3h-2zm4 4v6h-2V7h2zM6 13H4V7h2v6zm12 2H6v2h12v-2zm-7 2h2v2h3v2H8v-2h3v-2z" fill="currentColor"/>
+</svg></a><span class="slot" aria-hidden="true"></span><a class="slot" style="--c:#1565a0" href="#craftable" aria-label="Craftable"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M2 2h20v20H2V2zm2 2v4h4V4H4zm6 0v4h4V4h-4zm6 0v4h4V4h-4zm4 6h-4v4h4v-4zm0 6h-4v4h4v-4zm-6 4v-4h-4v4h4zm-6 0v-4H4v4h4zm-4-6h4v-4H4v4zm6-4v4h4v-4h-4z" fill="currentColor"/>
+</svg></a><span class="slot" aria-hidden="true"></span></div>
+</section>
+<section id="projects">
+<h2>Our projects</h2>
+<div class="cards">
+<article class="card" id="craftersgpt" style="--c:#1e95e0">
+<a class="thumb" href="https://craftersgpt.wispbyte.app" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20 2H2v20h2V4h16v12H6v2H4v2h2v-2h16V2h-2zM6 7h12v2H6V7zm8 4H6v2h8v-2z" fill="currentColor"/>
+</svg></a>
+<div class="body"><h3>CraftersGPT</h3><p>Ask about items, prices and events, or show it a screenshot.</p><a class="btn" href="https://craftersgpt.wispbyte.app">Open CraftersGPT</a></div>
+</article>
+<article class="card" id="leaderboard" style="--c:#34a9ec">
+<a class="thumb" href="https://craftersmc-leaderbord.wisp.uno" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16 3H6v2H2v10h6V5h8v10h6V5h-4V3h-2zm4 4v6h-2V7h2zM6 13H4V7h2v6zm12 2H6v2h12v-2zm-7 2h2v2h3v2H8v-2h3v-2z" fill="currentColor"/>
+</svg></a>
+<div class="body"><h3>CraftersMC Leaderboard</h3><p>See player rankings by category, and add or update a player.</p><a class="btn" href="https://craftersmc-leaderbord.wisp.uno">View rankings</a></div>
+</article>
+<article class="card" id="craftable" style="--c:#1565a0">
+<a class="thumb" href="https://craftable.wisp.uno" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M2 2h20v20H2V2zm2 2v4h4V4H4zm6 0v4h4V4h-4zm6 0v4h4V4h-4zm4 6h-4v4h4v-4zm0 6h-4v4h4v-4zm-6 4v-4h-4v4h4zm-6 0v-4H4v4h4zm-4-6h4v-4H4v4zm6-4v4h4v-4h-4z" fill="currentColor"/>
+</svg></a>
+<div class="body"><h3>Craftable</h3><p>A crafting companion for CraftersMC players.</p><a class="btn" href="https://craftable.wisp.uno">Open Craftable</a></div>
+</article>
+<article class="card" id="notifier" style="--c:#1679bd">
+<a class="thumb" href="https://craftersmc-notifier.wisp.uno" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M14 4V2h-4v2H5v2h14V4h-5zm5 12H5v-4H3v6h5v4h2v-4h4v2h-4v2h6v-4h5v-6h-2V6h-2v8h2v2zM5 6v8h2V6H5z" fill="currentColor"/>
+</svg></a>
+<div class="body"><h3>CraftersMC Notifier</h3><p>Get alerts for Bazaar prices, Auction House deals and events.</p><a class="btn" href="https://craftersmc-notifier.wisp.uno">Set up alerts</a></div>
+</article>
+</div>
+</section>
+<section id="roll"><h2>Keep exploring</h2><p>Scroll and watch the explorer roll by.</p></section>
+<section class="block">
+<h2>What CraftersGPT can check</h2>
+<ul class="facts">
+<li class="card"><h3>Bazaar and Auction prices</h3><p>Live orders, weekly averages and the cheapest listings.</p></li>
+<li class="card"><h3>Minion production</h3><p>Estimate what a minion setup produces and earns.</p></li>
+<li class="card"><h3>Sky Calendar</h3><p>The in-game date, season and next event.</p></li>
+<li class="card"><h3>Images</h3><p>Show it a screenshot, or have it draw with /imagine.</p></li>
+</ul>
+</section>
+<section id="mine" aria-hidden="true"></section>
+<section class="block">
+<h2>What the Leaderboard shows</h2>
+<ul class="facts">
+<li class="card"><h3>Rankings by category</h3><p>See where players rank in each category.</p></li>
+<li class="card"><h3>Add a player</h3><p>Put a new player on the board.</p></li>
+<li class="card"><h3>Update a player</h3><p>Refresh the details of a listed player.</p></li>
+</ul>
+</section>
+<section class="block">
+<h2>What Notifier can watch</h2>
+<ul class="facts">
+<li class="card"><h3>Bazaar prices</h3><p>Get an alert about Bazaar prices.</p></li>
+<li class="card"><h3>Auction House deals</h3><p>Hear about deals on the Auction House.</p></li>
+<li class="card"><h3>Events</h3><p>Get an alert for events.</p></li>
+</ul>
+</section>
+<section class="block">
+<h2>What Craftable is for</h2>
+<ul class="facts">
+<li class="card"><h3>Crafting companion</h3><p>Help with crafting for CraftersMC players.</p></li>
+</ul>
+</section>
+<section class="block">
+<h2>What do you want to do?</h2>
+<details><summary>Find out what an item is</summary><p>Ask <a href="#craftersgpt">CraftersGPT</a>.</p></details>
+<details><summary>See who is on top</summary><p>Open the <a href="#leaderboard">Leaderboard</a>.</p></details>
+<details><summary>Catch a good deal</summary><p>Set an alert in <a href="#notifier">Notifier</a>.</p></details>
+</section>
+<section class="block">
+<h2>Help make it better</h2>
+<p>Know something CraftersGPT is missing? Send in a page for review.</p>
+<p><a class="btn" href="https://craftersgpt.wispbyte.app/submission.html">Submit a page</a></p>
+</section>
+<section id="about-page" class="block">
+<h1>About</h1>
+<p>We create tools and companions for CraftersMC players, such as leaderboards, crafting help, alerts and an assistant.</p>
+<p>Our focus is on projects that really help users and make everyday play easier.</p>
+<div id="about-stage" aria-hidden="true"></div>
+<p><a class="btn" href="#">Back to home</a></p>
+</section>
+</main>
+<footer><div class="wrap">
+<p><a href="#about">About</a></p>
+<h2>Developer</h2>
+<p>C69P2W</p>
+<p>CraftersMC Explorers is not affiliated with CraftersMC.</p>
+<!-- Icons from Pixelarticons, MIT License, Copyright Gerrit Halfmann -->
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rc=document.getElementById('rays'),g=rc.getContext('2d');
+let w,h,renderer,camera,scene,root,spin,torso,head,arms=[],legs=[];
+function rays(){
+const d=Math.min(devicePixelRatio,2);
+g.setTransform(d,0,0,d,0,0);
+g.clearRect(0,0,w,h);
+const max=Math.max(1,document.documentElement.scrollHeight-h);
+const k=still?1:Math.min(1,scrollY/max);
+const end=.08+k*.92,phase=still?0:scrollY*.006;
+[[0,46,'rgba(30,149,224,.35)'],[30,10,'rgba(76,194,255,.45)']].forEach(([off,width,color])=>{
+g.beginPath();
+for(let u=0;u<=end;u+=.008){const x=(w+40)-u*(w+80),wave=Math.sin(u*14-phase)*Math.min(w,h)*.12;g.lineTo(x+wave*.7,h*(.05+u*.9)+off+wave*.7)}
+g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();
+});
+}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.15})}
+function ball(r,c,x,y,parent){const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),mat(c));m.position.set(x,y,0);parent.add(m);return m}
+function skin(rows){
+const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
+const x=c.getContext('2d'),pal={h:'#7a3322',H:'#8f3f28',r:'#c23b32',s:'#b9805a',S:'#a86f4c',w:'#f4f1ea',e:'#2f5d3a',m:'#6e3b32',g:'#4d7350',G:'#3f6142',y:'#c9a23a',b:'#3a2a20',t:'#6b5238',T:'#5c462f',k:'#2b2320'};
+rows.forEach((row,j)=>[...row].forEach((ch,i)=>{x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}));
+const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.NearestFilter;
+return new THREE.MeshStandardMaterial({map:tx,roughness:.85});
+}
+function box(x,y,z,m,py,parent){const b=new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m);b.position.y=py;parent.add(b);return b}
+function limb(x,y,width,upper,lower,parent){
+const top=new THREE.Group();top.position.set(x,y,0);parent.add(top);
+box(width,34,width,upper,-15,top);
+const low=new THREE.Group();low.position.y=-32;top.add(low);
+box(width-.5,34,width-.5,lower,-17,low);
+return{top,low};
+}
+function build(){
+renderer=new THREE.WebGLRenderer({canvas:document.getElementById('figure'),alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+scene=new THREE.Scene();
+camera=new THREE.OrthographicCamera(-1,1,1,-1,1,2000);
+camera.position.z=800;
+scene.add(new THREE.HemisphereLight(0xffffff,0x555f55,1));
+const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-1,1.5,2);scene.add(sun);
+root=new THREE.Group();spin=new THREE.Group();root.add(spin);scene.add(root);
+torso=new THREE.Group();spin.add(torso);
+const jacket=skin(['gggyyggg','Ggggyggg','ggggyggG','ggGgyggg','Ggggyggg','ggggygGg','bbbyybbb','tttttttt']);
+box(40,56,22,jacket,26,torso);
+head=new THREE.Group();head.position.y=80;torso.add(head);
+const face=skin(['HhhHHhhH','hHhhhHhh','rrrrrrrr','hsssssSh','swesswes','sssSSsss','ssmmmmss','Sssssss'+'S']);
+const side=skin(['hhHhhhHh','hHhhHhhh','rrrrrrrr','hhhhhsss','hhHhssSs','hhhsssss','hhssssss','Ssssssss']);
+const back=skin(['hhHhhhHh','hHhhHhhh','rrrrrrrr','hhHhhhhh','hhhhHhhh','hHhhhhHh','hhhhhhhh','SssssssS']);
+const crown=skin(['hhHh','hHhh','hhhH','Hhhh']),chin=skin(['sS','Ss']);
+box(42,42,42,[side,side,crown,chin,face,back],0,head);
+const sleeve=skin(['gggg','gGgg','gggg','Gggg']),hand=skin(['yyyy','ssss','ssSs','ssss']);
+const leg=skin(['tttt','tTtt','tttT','tttt']),boot=skin(['tttt','tTtt','kkkk','kkkk']);
+[-1,1].forEach(s=>{arms.push(limb(s*28,50,15,sleeve,hand,torso));legs.push(limb(s*10,0,18,leg,boot,spin))});
+}
+let pick,keg,fuse,bits=[],audio=null,last=-1,act=0,since=0,boomed=false,hits=0,prev=0;
+const snd=document.getElementById('sound');
+snd.addEventListener('click',()=>{
+if(audio){audio.close();audio=null}else{audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume();tone(520,.12)}
+snd.textContent=audio?'Sound on':'Sound off';snd.setAttribute('aria-pressed',String(!!audio));
+});
+function tone(f,d){
+if(!audio)return;
+const o=audio.createOscillator(),v=audio.createGain();
+o.type='square';o.frequency.value=f;v.gain.setValueAtTime(.08,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+}
+function noise(d,type,freq,vol,fade){
+if(!audio)return;
+const n=Math.floor(audio.sampleRate*d),b=audio.createBuffer(1,n,audio.sampleRate),a=b.getChannelData(0);
+for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,fade);
+const src=audio.createBufferSource(),f=audio.createBiquadFilter(),v=audio.createGain();
+src.buffer=b;f.type=type;f.frequency.value=freq;v.gain.value=vol;
+src.connect(f).connect(v).connect(audio.destination);src.start();
+}
+const MC='https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.2/assets/minecraft/';
+const puffs=[],frames=[];let loaded=0;
+const booms=[1,2,3,4].map(i=>{const a=new Audio(MC+'sounds/random/explode'+i+'.ogg');a.preload='auto';return a});
+const digs=[1,2,3,4].map(i=>{const a=new Audio(MC+'sounds/dig/stone'+i+'.ogg');a.preload='auto';return a});
+function dig(){
+if(!audio)return;
+const a=digs[Math.floor(Math.random()*4)];a.currentTime=0;a.volume=.8;
+a.play().catch(()=>tone(200,.08));
+}
+let fish,rod,water,bob,line,bell;
+const splashSound=new Audio(MC+'sounds/random/splash.ogg');
+function splash(){if(!audio)return;splashSound.currentTime=0;splashSound.volume=.5;splashSound.play().catch(()=>tone(300,.1))}
+function idleProps(){
+fish=new THREE.Group();scene.add(fish);
+const tx=new THREE.TextureLoader().load(MC+'textures/item/fishing_rod_cast.png',()=>{rod.visible=true});
+tx.magFilter=tx.minFilter=THREE.NearestFilter;
+rod=new THREE.Mesh(new THREE.PlaneGeometry(56,56),new THREE.MeshBasicMaterial({map:tx,transparent:true,side:THREE.DoubleSide}));rod.visible=false;fish.add(rod);
+water=new THREE.Group();fish.add(water);
+for(let i=0;i<8;i++)for(let j=0;j<2;j++){const p=new THREE.Mesh(new THREE.PlaneGeometry(12,9),new THREE.MeshBasicMaterial({color:[0x3f76e4,0x5a8ff0,0x3566cc][(i+j*2)%3]}));p.position.set(i*12-42,j*9-4.5,0);water.add(p)}
+bob=new THREE.Group();fish.add(bob);
+box(9,5,9,mat(0xd33a2c),2.5,bob);box(9,5,9,mat(0xf4f1ea),-2.5,bob);
+line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x333333}));line.frustumCulled=false;fish.add(line);
+bell=new THREE.Group();scene.add(bell);
+const gold=mat(0xf2c14e);
+const dome=new THREE.Mesh(new THREE.CylinderGeometry(10,17,24,16),gold);dome.position.y=-21;bell.add(dome);
+box(8,6,8,gold,-6,bell);box(7,12,7,mat(0x7a5a3a),1,bell);
+fish.visible=bell.visible=false;
+}
+const strip=[];let mhits=0,mlast=-1;
+function makeStrip(){
+const load=u=>{const t=new THREE.TextureLoader().load(MC+'textures/block/'+u+'.png');t.magFilter=t.minFilter=THREE.NearestFilter;return t};
+const stone=new THREE.MeshBasicMaterial({color:0x7f7f7f});
+new THREE.TextureLoader().load('https://raw.githubusercontent.com/PrismarineJS/minecraft-assets/master/data/1.20.2/blocks/stone.png',t=>{t.magFilter=t.minFilter=THREE.NearestFilter;stone.map=t;stone.color.set(0xffffff);stone.needsUpdate=true});
+const cracks=Array.from({length:10},(_,i)=>load('destroy_stage_'+i));
+const geo=new THREE.PlaneGeometry(1,1);
+for(let i=0;i<24;i++){
+const block=new THREE.Mesh(geo,stone),crack=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:cracks[0],transparent:true,depthWrite:false}));
+block.visible=crack.visible=false;block.position.z=-60;crack.position.z=-59;scene.add(block,crack);strip.push({block,crack});
+}
+strip.cracks=cracks;
+}
+function mineStrip(s,t){
+strip.forEach(q=>q.block.visible=q.crack.visible=false);
+if(still||document.body.classList.contains('about'))return;
+const zone=document.getElementById('mine').getBoundingClientRect();
+const floor=zone.top+zone.height*.65,B=92*s,x0=B*1.2;
+if(floor<0||floor-2*B>h)return;
+const cols=Math.min(12,Math.floor((w-x0)/B)+1),total=cols*2;
+const done=Math.min(total,Math.max(0,(h*.9-floor)/(h*.6))*total),now=Math.floor(done),part=done-now;
+for(let i=0;i<total;i++){
+const q=strip[i],col=Math.floor(i/2),top=i%2;
+const x=x0+col*B-w/2,y=h/2-(floor-B*(top+.5));
+q.block.position.x=q.crack.position.x=x;q.block.position.y=q.crack.position.y=y;
+q.block.scale.set(B,B,1);q.crack.scale.set(B,B,1);
+q.block.visible=i>=now;
+if(i===now&&part>.02){q.crack.visible=true;q.crack.material.map=strip.cracks[Math.floor(part*10)]}
+}
+if(now>mlast&&mlast>=0&&now>0){const b=strip[now-1].block.position;dig();burst(b.x,b.y,20,190,false,0x8a8a8a)}
+mlast=now;
+if(floor>h*.95||floor<h*.15)return;
+const col=Math.min(cols,done/2),stand=x0+Math.min(cols-1,Math.floor(col))*B-B/2-28*s;
+root.visible=true;root.position.set(stand-w/2,h/2-(floor-66*s),0);
+root.rotation.set(0,1.2,0);torso.rotation.set(0,0,0);
+legs.forEach(l=>{l.top.rotation.x=0;l.low.rotation.x=0});
+arms.forEach(a=>{a.top.rotation.set(0,0,0);a.low.rotation.set(0,0,0)});
+head.position.y=80;
+if(now>=total){head.rotation.set(0,0,0);return}
+const up=now%2,f=(t*3)%1,k=f<.7?f/.7:1-(f-.7)/.3;
+head.rotation.set(up?-.45:.55,0,0);pick.visible=true;
+arms[1].top.rotation.set((up?-1.7:-.5)-k*1.3,0,.1);arms[1].low.rotation.x=-.3;
+const n=Math.floor(t*3);
+if(n!==mhits){mhits=n;dig();burst(x0+Math.floor(now/2)*B-B/2-w/2,h/2-(floor-B*(up+.5)),3,100,false,0x9a9a9a)}
+}
+let creeper,alarm,lap=-1;
+const cLegs=[],hiss=new Audio(MC+'sounds/random/fuse.ogg');
+function makeCreeper(){
+const skinMat=new THREE.MeshBasicMaterial({color:0x5aa84a});
+new THREE.TextureLoader().load(MC+'textures/entity/creeper/creeper.png',t=>{t.magFilter=t.minFilter=THREE.NearestFilter;skinMat.map=t;skinMat.color.set(0xffffff);skinMat.needsUpdate=true});
+const part=(bw,bh,bd,u,v,parent)=>{
+const geo=new THREE.BoxGeometry(bw*5.5,bh*5.5,bd*5.5),uv=geo.attributes.uv;
+[[u+bd+bw,v+bd,bd,bh],[u,v+bd,bd,bh],[u+bd,v,bw,bd],[u+bd+bw,v,bw,bd],[u+bd,v+bd,bw,bh],[u+2*bd+bw,v+bd,bw,bh]].forEach(([x,y,fw,fh],f)=>{
+[[x,y],[x+fw,y],[x,y+fh],[x+fw,y+fh]].forEach(([px,py],i)=>uv.setXY(f*4+i,px/64,1-py/32));
+});
+const m=new THREE.Mesh(geo,skinMat);parent.add(m);return m;
+};
+creeper=new THREE.Group();scene.add(creeper);
+part(8,8,8,0,0,creeper).position.y=121;
+part(8,12,4,16,16,creeper).position.y=66;
+[[-11,11],[11,11],[-11,-11],[11,-11]].forEach(([x,z])=>{const g=new THREE.Group();g.position.set(x,33,z);creeper.add(g);part(4,6,4,0,16,g).position.y=-16.5;cLegs.push(g)});
+alarm=new THREE.Group();scene.add(alarm);
+box(9,28,9,mat(0xff4d3d),12,alarm);box(9,9,9,mat(0xff4d3d),-12,alarm);
+creeper.visible=alarm.visible=false;
+}
+function chase(s,t){
+creeper.visible=alarm.visible=false;
+if(still||!document.body.classList.contains('about'))return;
+const r=document.getElementById('about-stage').getBoundingClientRect(),floor=h/2-r.bottom;
+const n=Math.floor(t/5),dir=n%2?-1:1,gap=165*s,span=w+gap+200;
+const run=-100+(t%5)/5*span,x=dir>0?run:w-run;
+if(n!==lap){lap=n;if(audio){hiss.currentTime=0;hiss.play().catch(()=>{})}}
+root.visible=true;root.position.set(x-w/2,floor+(66+Math.abs(Math.sin(t*14))*10)*s,0);root.rotation.set(0,dir*1.2,0);
+torso.rotation.set(.25,0,0);head.position.y=80;head.rotation.set(-.15,-dir*1.1,Math.sin(t*14)*.08);
+legs.forEach((l,i)=>{const k=Math.sin(t*14+i*Math.PI);l.top.rotation.set(k*1.1,0,0);l.low.rotation.set(.6-k*.5,0,0)});
+arms.forEach((a,i)=>{const side=i?1:-1;a.top.rotation.set(Math.sin(t*14+i*2)*.5,0,side*(2.5+Math.sin(t*18+i)*.35));a.low.rotation.set(0,0,side*.3)});
+creeper.visible=true;creeper.scale.setScalar(s);creeper.position.set(x-dir*gap-w/2,floor,0);creeper.rotation.y=dir*1.2;
+cLegs.forEach((l,i)=>l.rotation.x=Math.sin(t*9+(i===0||i===3?0:Math.PI))*.6);
+alarm.visible=true;alarm.scale.setScalar(s);alarm.position.set(x-w/2,floor+205*s,60);
+}
+function loadPuffs(){
+for(let i=0;i<16;i++)frames[i]=new THREE.TextureLoader().load(MC+'textures/particle/explosion_'+i+'.png',t=>{t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;loaded++});
+for(let i=0;i<48;i++){const p=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));p.visible=false;scene.add(p);puffs.push({p,age:0,life:0})}
+}
+function explode(x,y,s){
+if(loaded<16){burst(x,y,45,330,false);return}
+puffs.forEach((q,i)=>{
+q.age=-Math.floor(i/6)*.05;q.life=.3+Math.random()*.4;
+q.p.position.set(x+(Math.random()-.5)*190*s,y+(Math.random()-.5)*190*s,100);
+q.p.scale.setScalar((50+Math.random()*60)*s);
+q.p.material.color.setScalar(.4+Math.random()*.6);
+});
+}
+function stepPuffs(dt){
+for(const q of puffs){
+if(q.life<=0)continue;
+q.age+=dt;
+if(q.age>=q.life){q.life=0;q.p.visible=false;continue}
+q.p.visible=q.age>=0;
+if(q.p.visible)q.p.material.map=frames[Math.floor(q.age/q.life*16)],q.p.material.needsUpdate=true;
+}
+}
+function boom(){
+if(!audio)return;
+const a=booms[Math.floor(Math.random()*4)];a.currentTime=0;a.volume=.7;
+a.play().catch(synthBoom);
+}
+function synthBoom(){
+noise(1.6,'lowpass',320,.9,2.5);noise(.25,'lowpass',2500,.5,4);
+if(!audio)return;
+const o=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime;
+o.frequency.setValueAtTime(110,now);o.frequency.exponentialRampToValueAtTime(30,now+.7);
+v.gain.setValueAtTime(.6,now);v.gain.exponentialRampToValueAtTime(.001,now+.8);
+o.connect(v).connect(audio.destination);o.start();o.stop(now+.8);
+}
+function cube(sz,c,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(sz,sz,sz),mat(c));parent.add(m);return m}
+function props(){
+pick=new THREE.Group();pick.position.y=-36;arms[1].low.add(pick);
+const stick=new THREE.Mesh(new THREE.CylinderGeometry(3,3,48,12),mat(0x7a5a3a));stick.rotation.x=Math.PI/2;stick.position.z=18;pick.add(stick);
+const gem=new THREE.MeshStandardMaterial({color:0x6fd6e8,emissive:0x14505c,roughness:.15,metalness:.4,flatShading:true});
+[-1,1].forEach(s=>{const tip=new THREE.Mesh(new THREE.ConeGeometry(7,28,4),gem);tip.position.set(0,s*15,42);tip.rotation.z=s>0?0:Math.PI;tip.rotation.x=-s*.25;pick.add(tip)});
+const hub=new THREE.Mesh(new THREE.OctahedronGeometry(9),gem);hub.position.z=43;pick.add(hub);
+keg=new THREE.Group();scene.add(keg);
+const side=mat(0xb3362d),cap=mat(0xb3362d);
+new THREE.TextureLoader().load('https://raw.githubusercontent.com/PrismarineJS/minecraft-assets/master/data/1.20.2/blocks/tnt_side.png',tx=>{
+tx.magFilter=tx.minFilter=THREE.NearestFilter;side.map=tx;side.color.set(0xffffff);side.needsUpdate=true;
+});
+box(48,48,48,[side,side,cap,cap,side,side],0,keg);
+fuse=ball(5,0xffb020,0,29,keg);fuse.position.z=8;
+for(let i=0;i<60;i++){const m=cube(7,[0xe8762c,0xf2c14e,0x6b6b6b][i%3],scene);m.visible=false;bits.push({m,vx:0,vy:0,life:0})}
+}
+function burst(x,y,count,power,grey,col){
+let n=0;
+for(const b of bits){
+if(b.life>0)continue;
+const a=Math.random()*Math.PI*2,v=power*(.4+Math.random());
+b.m.position.set(x,y,60);b.vx=Math.cos(a)*v;b.vy=Math.abs(Math.sin(a))*v;b.life=1;
+b.m.material.color.setHex(col!==undefined?col:grey?0x8d948f:[0xe8762c,0xf2c14e,0x555555][n%3]);
+if(++n>=count)break;
+}
+}
+function size(){
+w=innerWidth;h=innerHeight;
+const d=Math.min(devicePixelRatio,2);rc.width=w*d;rc.height=h*d;
+if(renderer){renderer.setSize(w,h,false);camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix()}
+rays();
+}
+const cards=[...document.querySelectorAll('.cards .card')];
+const figure=document.getElementById('figure'),crack=document.createElement('div');
+crack.style.cssText='position:absolute;inset:0;pointer-events:none;background-size:100% 100%;image-rendering:pixelated';
+const stages=Array.from({length:10},(_,i)=>{const im=new Image();im.src='https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.2/assets/minecraft/textures/block/destroy_stage_'+i+'.png';return im});
+function frame(ms){
+const t=still?0:ms/1000;
+const s=Math.min(1,Math.max(.6,w/900));
+const zone=document.getElementById('roll').getBoundingClientRect();
+spin.rotation.set(0,0,0);torso.rotation.set(0,0,0);head.rotation.set(0,0,0);
+root.scale.setScalar(s);root.visible=false;
+const dt=Math.min(.05,t-prev);prev=t;
+keg.visible=pick.visible=false;
+if(fish)fish.visible=bell.visible=false;
+let show=-1,px=0,py=0,dir=1,rect=null;
+let curl=0;
+if(!still&&zone.top<h*.75&&zone.bottom>h*.35){
+const k=Math.min(1,Math.max(0,(h*.75-zone.top)/(h*.4+zone.height)));
+const x=-120+k*(w+240);
+root.visible=true;curl=1;
+root.position.set(x-w/2,h/2-(zone.top+zone.height*.6),0);
+spin.rotation.z=-x/(55*s);
+}else{
+let best=-1,p=0;
+cards.forEach((c,i)=>{const q=1-Math.abs(c.getBoundingClientRect().top-h*.55)/(h*.45);if(q>p){p=q;best=i}});
+if(best>=0){
+const r=cards[best].getBoundingClientRect(),right=best%2===0;
+const x=right?r.right-70*s:r.left+70*s;
+const rise=still?1:Math.min(1,p*1.8);
+root.visible=true;
+root.position.set(x-w/2,h/2-(r.top+(110-135*rise)*s),0);
+root.rotation.z=(right?-1:1)*.12*rise;
+head.rotation.y=Math.sin(t*1.3)*.5;head.rotation.z=Math.sin(t*.8)*.1;
+show=best;rect=cards[best];dir=right?-1:1;
+px=x-w/2+dir*85*s;py=h/2-r.top+28*s;
+}
+}
+if(curl)root.rotation.z=0;
+torso.rotation.x=curl*.5;head.position.y=80-curl*18;
+arms.forEach((a,i)=>{const s2=i?1:-1;a.top.rotation.set(-curl*1.1,0,s2*(.2+(curl?0:Math.sin(t*3)*.08*i)));a.low.rotation.x=-curl*1.6;a.low.rotation.z=(!curl&&i)?2.2+Math.sin(t*6)*.35:0});
+legs.forEach(l=>{l.top.rotation.x=-curl*2;l.low.rotation.x=curl*2.3});
+root.rotation.y=0;
+if(show!==last){keg.userData.lit=false;last=show;since=t;boomed=false;hits=0;act=Math.floor(Math.random()*4)}
+const e=t-since;
+if(show>=0&&!still){
+if(show===1){
+const c=e%5;
+if(c<2){
+if(!keg.userData.lit){keg.userData.lit=true;noise(2-c,"highpass",4000,.12,.3)}
+boomed=false;keg.visible=true;keg.position.set(px,py,0);
+keg.scale.setScalar(s*(1+c*.12+Math.sin(c*c*9)*.06));
+fuse.visible=Math.sin(c*c*14)>0;
+head.rotation.y=dir*.9;arms.forEach((a,i)=>{a.top.rotation.z=(i?1:-1)*.6;a.low.rotation.z=0});
+}else{
+keg.userData.lit=false;
+if(!boomed){boomed=true;boom();explode(px,py,s);if(rect.animate)rect.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:350})}
+const k=Math.min(1,(c-2)/1.2),hop=Math.sin(k*Math.PI);
+root.position.x-=dir*hop*40*s;root.position.y+=hop*70*s;root.rotation.z=dir*hop*1.1;
+arms.forEach((a,i)=>{a.top.rotation.z=(i?1:-1)*(.3+hop*2.2)});
+}
+}else if(show===2){
+const top=h/2-rect.getBoundingClientRect().top,c=e%5.5;
+pick.visible=true;root.position.y=top+66*s;root.rotation.set(0,dir*1.2,0);head.rotation.set(.45,0,0);
+arms.forEach(a=>a.low.rotation.set(0,0,0));
+const f=(e*2.5)%1,swing=c<4?(f<.7?-2.5*(f/.7):-2.5+2*((f-.7)/.3)):0;
+arms[1].top.rotation.set(swing,0,.1);arms[1].low.rotation.x=-.3;
+figure.style.zIndex=3;
+const hx=root.position.x+dir*50*s;
+if(c<4){
+rect.style.visibility='';
+if(crack.parentNode!==rect){rect.style.position='relative';rect.appendChild(crack)}
+crack.style.backgroundImage='url('+stages[Math.floor(c/4*10)].src+')';
+const n=Math.floor(e*2.5);
+if(n!==hits){hits=n;dig();burst(hx,top,4,110,true)}
+}else if(rect.style.visibility!=='hidden'){
+crack.remove();rect.style.visibility='hidden';dig();
+const r=rect.getBoundingClientRect(),col=parseInt(rect.style.getPropertyValue('--c').trim().slice(1),16);
+[.2,.5,.8].forEach(k=>burst(r.left+r.width*k-w/2,top-90*s,18,240,false,col));
+}
+}else if(show===0){
+const hx=root.position.x,hy=root.position.y,arm=arms[dir>0?1:0];
+root.rotation.z=0;head.rotation.set(.1,dir*.6,0);
+arms.forEach(a=>a.low.rotation.set(0,0,0));arm.top.rotation.set(0,0,dir*1.4);
+const c=e%4,bite=c>3,top=h/2-rect.getBoundingClientRect().top;
+if(bite&&!fish.userData.bit)splash();
+fish.userData.bit=bite;fish.visible=true;
+rod.position.set(hx+dir*111*s,hy+61*s,90);rod.scale.set(dir*s,s,1);
+water.position.set(hx+dir*165*s,top+9*s,60);water.scale.setScalar(s);
+const bx=hx+dir*165*s,by=top+(bite?8:20+Math.sin(t*3)*2)*s;
+bob.position.set(bx,by,95);bob.scale.setScalar(s);
+line.geometry.setFromPoints([new THREE.Vector3(hx+dir*135*s,hy+85*s,95),new THREE.Vector3(bx,by,95)]);
+}else{
+const arm=arms[dir>0?1:0];
+root.rotation.z=0;arms.forEach(a=>a.low.rotation.set(0,0,0));arm.top.rotation.set(0,0,dir*2.4);
+bell.visible=true;bell.scale.setScalar(s);
+bell.position.set(root.position.x+dir*70*s,root.position.y+96*s,60);
+const ringing=e%3<1;bell.rotation.z=ringing?Math.sin(t*14)*.5:0;
+const n=Math.floor(e/3);if(n>=hits){hits=n+1;tone(880,.6)}
+}
+}
+mineStrip(s,t);
+chase(s,t);
+stepPuffs(dt);
+if(show!==2||still){crack.remove();cards[2].style.visibility="";figure.style.zIndex=""}
+for(const b of bits){
+if(b.life>0){b.life-=dt*1.1;b.vy-=520*dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.rotation.x+=dt*7;b.m.rotation.y+=dt*5;b.m.scale.setScalar(Math.max(0,b.life))}
+b.m.visible=b.life>0;
+}
+spin.children.forEach(c=>{const base=c.userData.y!==undefined?c.userData.y:(c.userData.y=c.position.y);c.position.y=base-(curl?18:0)});
+renderer.render(scene,camera);
+requestAnimationFrame(frame);
+}
+if(window.THREE){try{build();props();loadPuffs();idleProps();makeStrip();makeCreeper()}catch(e){renderer=null}}
+size();
+addEventListener('resize',size);
+const route=()=>{const on=location.hash==='#about';if(on!==document.body.classList.contains('about')){document.body.classList.toggle('about',on);scrollTo(0,0);dispatchEvent(new Event('resize'))}};
+addEventListener('hashchange',route);
+document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();if(location.hash)location.hash='';route();scrollTo(0,0)});setTimeout(route);
+addEventListener('scroll',rays,{passive:true});
+if(renderer)requestAnimationFrame(frame);
+</script>
+<script>
+(()=>{
+const table=document.querySelector('.hero .table'),stage=document.createElement('div'),cube=document.createElement('div');
+stage.className='stage';cube.className='cube';table.before(stage);stage.append(cube);cube.append(table);
+const faces=[table];
+for(let i=1;i<6;i++){const f=table.cloneNode(true);f.setAttribute('aria-hidden','true');f.querySelectorAll('a').forEach(a=>a.tabIndex=-1);cube.append(f);faces.push(f)}
+stage.querySelectorAll('a').forEach(a=>a.draggable=false);
+let rx=-24,ry=-32,down=null,moved=false;
+function draw(){
+const z=cube.offsetWidth/2;
+['rotateY(0deg)','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'].forEach((r,i)=>faces[i].style.transform=r+' translateZ('+z+'px)');
+cube.style.transform='translateZ('+-z+'px) rotateX('+rx+'deg) rotateY('+ry+'deg)';
+}
+stage.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,rx,ry};moved=false;cube.style.transition='none'});
+addEventListener('pointermove',e=>{
+if(!down)return;
+const dx=e.clientX-down.x,dy=e.clientY-down.y;
+if(Math.hypot(dx,dy)>6)moved=true;
+if(moved){ry=down.ry+dx*.6;rx=down.rx-dy*.6;draw()}
+});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{
+if(!down)return;down=null;
+cube.style.transition='transform .4s ease-out';
+rx=-24;ry=Math.round((ry+32)/90)*90-32;draw();
+}));
+stage.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false}},true);
+table.addEventListener('focusin',()=>{rx=-24;ry=-32;draw()});
+addEventListener('resize',draw);draw();
+})();
+</script>
+</body>
+</html>
